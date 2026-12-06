@@ -45,11 +45,23 @@ model Organization {
   webhooks            Webhooks[]
   oauthApp            OAuthApp[]
   oauthAuthorizations OAuthAuthorization[]
+  sidecarBrand        OrganizationSidecarBrand?
 
   @@index([apiKey])
   @@index([streakSince])
   @@index([paymentId])
   @@index([deletedAt])
+}
+
+model OrganizationSidecarBrand {
+  id        String       @id @default(cuid())
+  orgId     String       @unique
+  brandId   String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([brandId])
 }
 
 model Tags {

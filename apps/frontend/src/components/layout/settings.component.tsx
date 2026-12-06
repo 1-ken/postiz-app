@@ -22,7 +22,7 @@ import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { LogoutComponent } from '@gitroom/frontend/components/layout/logout.component';
 import { useSearchParams } from 'next/navigation';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
-import { PublicComponent } from '@gitroom/frontend/components/public-api/public.component';
+// import { PublicComponent } from '@gitroom/frontend/components/public-api/public.component';
 import Link from 'next/link';
 import { Webhooks } from '@gitroom/frontend/components/webhooks/webhooks';
 import { Sets } from '@gitroom/frontend/components/sets/sets';
@@ -34,6 +34,7 @@ import { GlobalSettings } from '@gitroom/frontend/components/settings/global.set
 import { AppsComponent } from '@gitroom/frontend/components/settings/apps.component';
 import { ThirdPartyComponent } from '@gitroom/frontend/components/third-parties/third-party.component';
 import { Plugs } from '@gitroom/frontend/components/plugs/plugs';
+import { BrandAutomationComponent } from '@gitroom/frontend/components/settings/brand-automation.component';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
 }> = (props) => {
@@ -88,9 +89,10 @@ export const SettingsPopup: FC<{
     const arr = [];
     arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
     // Populate tabs based on user permissions
-    if (user?.tier?.public_api && isGeneral && showLogout) {
-      arr.push({ tab: 'agents', label: t('agents_dev', 'Agents / Dev') });
-    }
+    // Agents / Dev tab temporarily hidden
+    // if (user?.tier?.public_api && isGeneral && showLogout) {
+    //   arr.push({ tab: 'agents', label: t('agents_dev', 'Agents / Dev') });
+    // }
     if (user?.tier?.team_members && isGeneral && user?.role !== 'USER') {
       arr.push({ tab: 'teams', label: t('teams', 'Teams') });
     }
@@ -108,6 +110,10 @@ export const SettingsPopup: FC<{
     }
     arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
     arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
+    arr.push({
+      tab: 'brand_automation',
+      label: t('brand_automation', 'Brand Automation'),
+    });
     arr.push({ tab: 'apps', label: t('apps', 'Apps') });
 
     return arr;
@@ -219,6 +225,13 @@ export const SettingsPopup: FC<{
                 </div>
               )}
 
+              {tab === 'brand_automation' && (
+                <div>
+                  <BrandAutomationComponent />
+                </div>
+              )}
+
+              {/* Agents / Dev tab temporarily hidden
               {tab === 'agents' &&
                 !!user?.tier?.public_api &&
                 isGeneral &&
@@ -227,6 +240,7 @@ export const SettingsPopup: FC<{
                     <PublicComponent />
                   </div>
                 )}
+              */}
 
               {tab === 'apps' && (
                 <div>

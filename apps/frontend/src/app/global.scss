@@ -362,6 +362,17 @@ body * {
 //  /*right: -5rem !important;*/
 //}
 
+/* Floating Copilot bubble hidden (CopilotPopup commented out in manage.modal.tsx) */
+.copilotKitButton,
+.copilotKitPopup {
+  display: none !important;
+}
+
+/* CopilotKit Web Inspector launcher (hover: "Rich Threads") */
+cpk-web-inspector {
+  display: none !important;
+}
+
 .trz {
   transform: translateZ(0);
 }

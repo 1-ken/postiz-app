@@ -327,20 +327,37 @@ export class PublicIntegrationsController {
     Sentry.metrics.count('public_api-request', 1);
     return (await this._integrationService.getIntegrationsList(org.id))
       .filter((integration) => !group || integration.customer?.id === group)
-      .map((integration) => ({
-        id: integration.id,
-        name: integration.customName || integration.name,
-        identifier: integration.providerIdentifier,
-        picture: integration.picture,
-        disabled: integration.disabled,
-        profile: integration.profile,
-        customer: integration.customer
-          ? {
-              id: integration.customer.id,
-              name: integration.customer.name,
-            }
-          : undefined,
-      }));
+      .map((integration) => {
+        let postingTimes: { time: number }[] = [];
+        try {
+          const parsed = JSON.parse(integration.postingTimes || '[]');
+          if (Array.isArray(parsed)) {
+            postingTimes = parsed
+              .filter(
+                (p: { time?: unknown }) =>
+                  p && typeof p.time === 'number' && Number.isFinite(p.time)
+              )
+              .map((p: { time: number }) => ({ time: p.time }));
+          }
+        } catch {
+          postingTimes = [];
+        }
+        return {
+          id: integration.id,
+          name: integration.customName || integration.name,
+          identifier: integration.providerIdentifier,
+          picture: integration.picture,
+          disabled: integration.disabled,
+          profile: integration.profile,
+          postingTimes,
+          customer: integration.customer
+            ? {
+                id: integration.customer.id,
+                name: integration.customer.name,
+              }
+            : undefined,
+        };
+      });
   }
 
   @Get('/social/:integration')

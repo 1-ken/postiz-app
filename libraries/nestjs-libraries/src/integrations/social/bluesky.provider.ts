@@ -22,6 +22,8 @@ import {
   BlobRef,
 } from '@atproto/api';
 import dayjs from 'dayjs';
+import { readFileSync } from 'fs';
+import { resolve, sep } from 'path';
 import { Integration } from '@prisma/client';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { isSafePublicHttpsUrl } from '@gitroom/nestjs-libraries/dtos/webhooks/webhook.url.validator';
@@ -37,13 +39,38 @@ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validatio
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 
+// Local STORAGE_PROVIDER stores public URLs under FRONTEND_URL/uploads/..., but
+// SSRF-safe fetch blocks localhost. Map those URLs back to UPLOAD_DIRECTORY.
+function resolveLocalUploadPath(url: string): string | null {
+  if ((process.env.STORAGE_PROVIDER || 'local') !== 'local') {
+    return null;
+  }
+  const frontendURL = process.env.FRONTEND_URL || '';
+  const uploadDirectory = process.env.UPLOAD_DIRECTORY;
+  const publicPrefix = `${frontendURL}/uploads`;
+  if (!frontendURL || !uploadDirectory || !url.startsWith(publicPrefix)) {
+    return null;
+  }
+  const base = resolve(uploadDirectory);
+  const localPath = resolve(uploadDirectory + url.slice(publicPrefix.length));
+  if (!localPath.startsWith(base + sep)) {
+    return null;
+  }
+  return localPath;
+}
+
 async function reduceImageBySize(url: string, maxSizeKB = 976) {
   try {
-    // Fetch the image from the URL
-    const response = await getSsrfSafeAxios().get(url, {
-      responseType: 'arraybuffer',
-    });
-    let imageBuffer = Buffer.from(response.data);
+    const localPath = resolveLocalUploadPath(url);
+    let imageBuffer = localPath
+      ? readFileSync(localPath)
+      : Buffer.from(
+          (
+            await getSsrfSafeAxios().get(url, {
+              responseType: 'arraybuffer',
+            })
+          ).data
+        );
 
     // Use sharp to get the metadata of the image
     const metadata = await sharp(imageBuffer).metadata();

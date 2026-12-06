@@ -152,7 +152,9 @@ const NotificationComponent = () => {
   const loadNotifications = useCallback(async () => {
     return await (await fetch('/notifications')).json();
   }, []);
-  const { data, mutate } = useSWR('notifications-list', loadNotifications);
+  const { data, mutate } = useSWR('notifications-list', loadNotifications, {
+    refreshInterval: 30000,
+  });
   const changeShow = useCallback(() => {
     mutate(
       {

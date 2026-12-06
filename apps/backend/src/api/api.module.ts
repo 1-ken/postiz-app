@@ -56,6 +56,9 @@ import { FarcasterProvider } from '@gitroom/backend/services/auth/providers/farc
 import { WalletProvider } from '@gitroom/backend/services/auth/providers/wallet.provider';
 import { OauthProvider } from '@gitroom/backend/services/auth/providers/oauth.provider';
 import { StripeController } from '@gitroom/backend/api/routes/stripe.controller';
+import { SidecarController } from '@gitroom/backend/api/routes/sidecar.controller';
+import { SidecarClient } from '@gitroom/nestjs-libraries/sidecar/sidecar.client';
+import { SidecarService } from '@gitroom/nestjs-libraries/sidecar/sidecar.service';
 
 const authenticatedController = [
   UsersController,
@@ -78,6 +81,7 @@ const authenticatedController = [
   OAuthAuthorizedController,
   AnnouncementsController,
   AdminController,
+  SidecarController,
 ];
 @Module({
   imports: [UploadModule],
@@ -125,6 +129,8 @@ const authenticatedController = [
     FarcasterProvider,
     WalletProvider,
     OauthProvider,
+    SidecarClient,
+    SidecarService,
   ],
   get exports() {
     return [...this.imports, ...this.providers];

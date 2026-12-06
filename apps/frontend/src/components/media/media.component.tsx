@@ -620,14 +620,14 @@ export const MediaBox: FC<{
               .map((media: any) => (
                 <div
                   className={clsx(
-                    'group px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[6px] w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square',
+                    'group px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[6px] w8-max mobile:!w-1/2 mobile:!max-w-[50%] flex flex-col',
                     !standalone && 'cursor-pointer'
                   )}
                   key={media.id}
                 >
                   <div
                     className={clsx(
-                      'w-full h-full rounded-[6px] border-[4px] relative',
+                      'w-full aspect-square rounded-[6px] border-[4px] relative',
                       !!selected.find((p) => p.id === media.id)
                         ? 'border-[#612BD3]'
                         : 'border-transparent'
@@ -648,14 +648,6 @@ export const MediaBox: FC<{
                         onClick={deleteImage(media)}
                       />
                     )}
-                    <div
-                      className={clsx(
-                        'absolute bottom-[10px] start-[10px] end-[10px] z-[100] truncate text-end mobile:text-[12px] rounded-[4px] px-[6px] bg-black/60 text-white',
-                        !standalone && 'mobile:hidden'
-                      )}
-                    >
-                      {media.originalName}
-                    </div>
                     <div className="w-full h-full rounded-[6px] overflow-hidden relative">
                       <div className="absolute z-[20] left-[50%] top-[50%] -translate-x-[50%] -translate-y-[50%]">
                         <div
@@ -687,10 +679,20 @@ export const MediaBox: FC<{
                           height="100%"
                           className="w-full h-full object-cover"
                           src={mediaDirectory.set(media.path)}
-                          alt="media"
+                          alt={media.alt || media.originalName || 'media'}
                         />
                       )}
                     </div>
+                  </div>
+                  <div className="px-[4px] pt-[6px] flex flex-col gap-[2px] min-w-0">
+                    <div className="truncate text-[12px] font-medium text-textColor">
+                      {media.originalName || media.name}
+                    </div>
+                    {media.alt ? (
+                      <div className="truncate text-[11px] text-customColor18">
+                        {media.alt}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               ))}
