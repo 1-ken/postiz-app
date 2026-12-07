@@ -2,16 +2,11 @@
 # any half-built stuff in the build context as a pre-caution (also saves copying
 # 180k files in node_modules that isn't used!).
 **/node_modules
-node_modules/*
-node_modules
-docker-data/*
-dist
+docker-data
+**/dist
+**/.next
+**/*.tsbuildinfo
 .nx
-/apps/frontend/.next
-/apps/backend/dist
-/apps/workers/dist
-/apps/cron/dist
-/apps/commands/dist
 .devcontainer
 **/.git
 **/*.md
@@ -20,4 +15,9 @@ dist
 **/*.vscode
 .git
 .github
+.env
+.env.*
+uploads
 reports
+var/docker-data
+apps/extension/extension.zip
