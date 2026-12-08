@@ -1,0 +1,39 @@
+# Local Mode B: build Postiz from THIS repo (not ghcr.io upstream), join
+# postiz-shared-net, and wire Nest → FastAPI sidecar proxy.
+# Used by ./run.sh and sidecar/deploy/stack.sh with docker-compose.yaml.
+#
+# Brand Automation and other local changes only appear when this build is used.
+
+services:
+  postiz:
+    image: postiz-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        NEXT_PUBLIC_VERSION: local
+        NEXT_PUBLIC_BACKEND_URL: http://localhost:4007/api
+        FRONTEND_URL: http://localhost:4007
+        STORAGE_PROVIDER: local
+        IS_GENERAL: "true"
+    pull_policy: never
+    networks:
+      - postiz-network
+      - temporal-network
+      - postiz-shared-net
+    environment:
+      # nginx proxies /api → :3000 and / → :4200 inside this container
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      FRONTEND_URL: http://localhost:4007
+      MAIN_URL: http://localhost:4007
+      NEXT_PUBLIC_BACKEND_URL: http://localhost:4007/api
+      SIDECAR_BASE_URL: ${SIDECAR_BASE_URL:-http://sidecar-api:8000/api/v1}
+      SIDECAR_SERVICE_TOKEN: ${SIDECAR_SERVICE_TOKEN:-dev-sidecar-service-token-change-me}
+    volumes:
+      - postiz-config:/config/
+      - postiz-uploads:/uploads/
+
+networks:
+  postiz-shared-net:
+    external: true
+    name: postiz-shared-net
