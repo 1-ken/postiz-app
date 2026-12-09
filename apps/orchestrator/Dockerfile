@@ -12,8 +12,18 @@ FROM base AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
       g++ make python3 ca-certificates openssl \
     && rm -rf /var/lib/apt/lists/*
-COPY . .
+# Copy manifests and postinstall inputs first so pnpm install stays cached across source-only edits.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/backend/package.json ./apps/backend/package.json
+COPY apps/commands/package.json ./apps/commands/package.json
+COPY apps/extension/package.json ./apps/extension/package.json
+COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY apps/frontend/scripts/fetch-gtm.mjs ./apps/frontend/scripts/fetch-gtm.mjs
+COPY apps/orchestrator/package.json ./apps/orchestrator/package.json
+COPY apps/sdk/package.json ./apps/sdk/package.json
+COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+COPY . .
 RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:orchestrator
 
 FROM base AS runner

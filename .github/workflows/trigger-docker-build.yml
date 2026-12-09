@@ -1,0 +1,61 @@
+name: Trigger External Docker Build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/backend/**"
+      - "apps/orchestrator/**"
+      - "libraries/**"
+      - "var/docker/backend-entrypoint.sh"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+  workflow_dispatch:
+    inputs:
+      service:
+        description: "Which image(s) to build"
+        type: choice
+        default: all
+        options:
+          - all
+          - backend
+          - orchestrator
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch build to separate builder repository
+        env:
+          BUILDER_REPO: ${{ vars.BUILDER_REPO }}
+          BUILDER_DISPATCH_TOKEN: ${{ secrets.BUILDER_DISPATCH_TOKEN }}
+          TARGET_REF: ${{ github.sha }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+          TARGET_SERVICE: ${{ inputs.service || 'all' }}
+        run: |
+          if [ -z "$BUILDER_REPO" ]; then
+            echo "Error: Repository variable BUILDER_REPO is not set (expected format: owner/repo)." >&2
+            exit 1
+          fi
+          if [ -z "$BUILDER_DISPATCH_TOKEN" ]; then
+            echo "Error: Repository secret BUILDER_DISPATCH_TOKEN is not set." >&2
+            exit 1
+          fi
+
+          payload="$(jq -n \
+            --arg ref "$TARGET_REF" \
+            --arg branch "$TARGET_BRANCH" \
+            --arg service "$TARGET_SERVICE" \
+            '{event_type: "build-postiz", client_payload: {ref: $ref, branch: $branch, service: $service}}')"
+
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${BUILDER_DISPATCH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${BUILDER_REPO}/dispatches" \
+            -d "$payload"
+
+          echo "Dispatched build-postiz for ${TARGET_REF} (${TARGET_SERVICE}) to ${BUILDER_REPO}."
