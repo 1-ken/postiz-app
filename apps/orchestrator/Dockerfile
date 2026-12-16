@@ -24,19 +24,26 @@ COPY apps/sdk/package.json ./apps/sdk/package.json
 COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
-RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:orchestrator
+RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:orchestrator \
+ && pnpm prune --prod \
+ && find node_modules -depth -type d \( -name test -o -name tests -o -name __tests__ -o -name docs \) -exec rm -rf '{}' + \
+ && find node_modules -type f \( -name '*.map' -o -name '*.md' \) -delete \
+ && tar -C /app -cf /tmp/app.tar \
+      node_modules \
+      package.json \
+      pnpm-workspace.yaml \
+      apps/orchestrator/dist \
+      apps/orchestrator/package.json
 
 FROM base AS runner
 ENV NODE_ENV=production \
     ORCHESTRATOR_PORT=3002
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates openssl \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=builder --chown=node:node /app/package.json /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /app/apps/orchestrator/dist ./apps/orchestrator/dist
-COPY --from=builder --chown=node:node /app/apps/orchestrator/package.json ./apps/orchestrator/package.json
+COPY --from=builder /tmp/app.tar /tmp/app.tar
+RUN tar -C /app -xf /tmp/app.tar && rm /tmp/app.tar
 USER node
 EXPOSE 3002
-HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
+HEALTHCHECK --interval=15s --timeout=5s --start-period=180s --retries=5 \
   CMD node -e "require('http').get('http://127.0.0.1:'+(process.env.ORCHESTRATOR_PORT||3002)+'/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"
 CMD ["node", "--experimental-require-module", "./apps/orchestrator/dist/apps/orchestrator/src/main.js"]

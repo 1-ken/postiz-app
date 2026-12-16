@@ -3,6 +3,8 @@
 Step-by-step guide matching how Sidecar was deployed (database first, then apps).  
 **Backend + orchestrator + Temporal + databases** live on Dokploy. **Frontend** lives on Vercel. **Media** lives on Cloudflare R2.
 
+**Do not build the backend or orchestrator on the VPS.** Dokploy should pull a finished image, the same way Temporal does. A GitHub/Dockerfile deploy compiles on the server and takes the better part of an hour. Follow [../ci-builder/SETUP.md](../ci-builder/SETUP.md) Step 4: provider **Docker**, images `ghcr.io/<builder>/postiz-backend:latest` and `ghcr.io/<builder>/postiz-orchestrator:latest`.
+
 Assumes Sidecar (`sidecar-api`, `sidecar-worker`, Postgres, `google.json` file mounts) is already on the same Dokploy project / `dokploy-network`.
 
 Replace `example.com` with your domain everywhere.
