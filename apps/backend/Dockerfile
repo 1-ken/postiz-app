@@ -25,8 +25,6 @@ COPY libraries/nestjs-libraries/src/database/prisma/schema.prisma ./libraries/ne
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build:backend \
- && pnpm prune --prod \
- && find node_modules -depth -type d \( -name test -o -name tests -o -name __tests__ -o -name docs \) -exec rm -rf '{}' + \
  && find node_modules -type f \( -name '*.map' -o -name '*.md' \) -delete \
  && tar -C /app -cf /tmp/app.tar \
       node_modules \
