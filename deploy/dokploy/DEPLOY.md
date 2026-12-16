@@ -144,6 +144,8 @@ TEMPORAL_DB_USER=temporal
 
 This compose uses **Postgres SQL visibility only** (no Elasticsearch).
 
+The compose also runs a one-shot `temporal-init` service. It removes the unused default search attributes (`CustomStringField`, `CustomTextField`) that `temporalio/auto-setup` creates. SQL visibility allows only 3 custom Text attributes, and Postiz needs two more. `temporal-init` is idempotent and exits after it finishes, so it showing as "exited (0)" is normal. The backend also repairs this itself on startup, so no VPS terminal work is needed.
+
 ---
 
 ## Step 4 — Dokploy application: `postiz-backend`
@@ -295,6 +297,26 @@ curl -sS https://sidecar.example.com/api/v1/ready
 
 ```text
 https://app.example.com/integrations/social/<provider>
+```
+
+---
+
+## Troubleshooting
+
+### Backend returns 502 and never listens
+
+Check the backend logs. If you see:
+
+```text
+Unable to create search attributes: cannot have more than 3 search attribute of type Text
+```
+
+Temporal still has its default Text search attributes. Normally `temporal-init` and the backend fix this automatically. If you are on an older deploy, run once on the VPS (use your Temporal container name), then force-restart the backend service:
+
+```bash
+docker exec <temporal-container> temporal operator search-attribute remove \
+  --namespace default --name CustomStringField --name CustomTextField --yes
+docker service update --force <backend-service>
 ```
 
 ---

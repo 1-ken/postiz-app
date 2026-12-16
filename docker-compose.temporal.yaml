@@ -40,6 +40,24 @@ services:
         aliases:
           - temporal
 
+  # One-shot: SQL visibility allows only 3 custom Text search attributes, and
+  # auto-setup already creates two (CustomStringField, CustomTextField).
+  # Postiz needs two more (organizationId, postId), so drop the unused defaults.
+  # Idempotent: safe to run on every deploy.
+  temporal-init:
+    image: temporalio/admin-tools:1.28.1
+    restart: "no"
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until temporal operator namespace describe default >/dev/null 2>&1; do sleep 3; done
+        temporal operator search-attribute remove --namespace default \
+          --name CustomStringField --name CustomTextField --yes || true
+
   temporal-ui:
     image: temporalio/ui:2.34.0
     restart: unless-stopped
