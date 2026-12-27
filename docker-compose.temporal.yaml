@@ -45,7 +45,7 @@ services:
   # Postiz needs two more (organizationId, postId), so drop the unused defaults.
   # Idempotent: safe to run on every deploy.
   temporal-init:
-    image: temporalio/admin-tools:1.28.1
+    image: temporalio/admin-tools:1.28.1-tctl-1.18.4-cli-1.4.1
     restart: "no"
     depends_on:
       - temporal
