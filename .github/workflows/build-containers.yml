@@ -54,7 +54,8 @@ jobs:
             -t ghcr.io/gitroomhq/postiz-app:${{ env.CONTAINERVER }}-${{ matrix.arch }} \
             --build-arg NEXT_PUBLIC_VERSION=${{ env.NEXT_PUBLIC_VERSION }} \
             --pull \
-            --no-cache \
+            --cache-from type=registry,ref=ghcr.io/gitroomhq/postiz-app:buildcache-${{ matrix.arch }} \
+            --cache-to type=registry,ref=ghcr.io/gitroomhq/postiz-app:buildcache-${{ matrix.arch }},mode=max,ignore-error=true \
             --provenance=false --sbom=false \
             --output "type=registry,name=ghcr.io/gitroomhq/postiz-app:${{ env.CONTAINERVER }}-${{ matrix.arch }}" .
 
