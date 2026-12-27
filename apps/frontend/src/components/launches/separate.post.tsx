@@ -1,3 +1,4 @@
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { Button } from '@gitroom/react/form/button';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { FC, useCallback } from 'react';
@@ -12,6 +13,7 @@ export const SeparatePost: FC<{
   const { len, posts } = props;
   const t = useT();
   const fetch = useFetch();
+  const { disableAi } = useVariables();
 
   const notReversible = useCallback(async () => {
     if (
@@ -37,6 +39,7 @@ export const SeparatePost: FC<{
     }
   }, [len, posts]);
 
+  if (disableAi) return null;
   return (
     <Button className="!h-[30px] !text-sm !bg-red-800" onClick={notReversible}>
       {t('separate_post', 'Separate post to multiple posts')}

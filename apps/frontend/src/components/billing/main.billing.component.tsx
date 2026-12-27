@@ -94,8 +94,9 @@ const useLoadCredits = () => {
 
 const useCredits = (type: (typeof creditTypes)[number]) => {
   const loadCredits = useLoadCredits();
+  const { disableAi } = useVariables();
   return useSWR<{ credits: number }>(
-    `/copilot/credits?type=${type}`,
+    disableAi ? null : `/copilot/credits?type=${type}`,
     () => loadCredits(type),
     {
       revalidateOnFocus: false,
@@ -129,6 +130,7 @@ const BillingCycle: FC<{
   const { tier, canceled } = props;
   const t = useT();
   const { data: renewal } = useRenewal();
+  const { disableAi } = useVariables();
   const { data: images } = useCredits('ai_images');
   const { data: videos } = useCredits('ai_videos');
   const { data: clipping } = useCredits('clipping_minutes');
@@ -149,7 +151,7 @@ const BillingCycle: FC<{
       total: pricing[tier]?.clipping_minutes,
       left: clipping?.credits,
     },
-  ].filter((p) => p.total);
+  ].filter((p) => !disableAi && p.total);
 
   return (
     <div className="flex items-center gap-[16px] rounded-[12px] border border-newTableBorder bg-newBgColorInner shadow-previewShadow px-[24px] py-[20px] mobile:flex-col mobile:items-stretch mobile:p-[16px]">
@@ -188,7 +190,7 @@ const BillingCycle: FC<{
               {'. '}
             </>
           )}
-          {t(
+          {!disableAi && t(
             'billing_ai_credits_reset_monthly',
             'AI credits reset every month.'
           )}
@@ -423,7 +425,7 @@ export const MainBillingComponent: FC<{
   sub?: SubscriptionWithPlatform;
 }> = (props) => {
   const { sub } = props;
-  const { isGeneral } = useVariables();
+  const { isGeneral, disableAi } = useVariables();
   const { mutate } = useSWRConfig();
   const fetch = useFetch();
   const toast = useToaster();
@@ -502,8 +504,9 @@ export const MainBillingComponent: FC<{
           }
           return;
         }
-        const credits = await Promise.all(creditTypes.map(loadCredits));
-        creditTypes.forEach((type, index) =>
+        const activeTypes = disableAi ? [] : creditTypes;
+        const credits = await Promise.all(activeTypes.map(loadCredits));
+        activeTypes.forEach((type, index) =>
           mutate(`/copilot/credits?type=${type}`, credits[index], {
             revalidate: false,
           })
@@ -511,7 +514,7 @@ export const MainBillingComponent: FC<{
         mutate('/user/subscription', current, { revalidate: false });
       } catch (err) {}
     },
-    []
+    [disableAi, fetch, loadCredits]
   );
   const updatePayment = useCallback(async () => {
     const { portal } = await (await fetch('/billing/portal')).json();

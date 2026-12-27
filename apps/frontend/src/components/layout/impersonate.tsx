@@ -1208,7 +1208,7 @@ const SwitchUser = () => {
 export const Impersonate = () => {
   const fetch = useFetch();
   const [name, setName] = useState('');
-  const { isSecured, billingEnabled } = useVariables();
+  const { isSecured, billingEnabled, disableAi } = useVariables();
   const user = useUser();
   const load = useCallback(async () => {
     if (!name) {
@@ -1291,7 +1291,7 @@ export const Impersonate = () => {
                 {user?.tier?.current === 'FREE' && <Subscription />}
                 {user?.tier?.team_members && <AddTeamMember />}
                 {billingEnabled && <ManageBilling />}
-                {billingEnabled && <GrantCredits />}
+                {billingEnabled && !disableAi && <GrantCredits />}
                 <SwitchUser />
               </div>
             ) : (

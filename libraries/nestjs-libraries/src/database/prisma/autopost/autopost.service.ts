@@ -358,6 +358,11 @@ export class AutopostService {
       return;
     }
 
+    // Keep the feed cursor intact until generation is available again.
+    if (process.env.DISABLE_AI === 'true' && (getPost.generateContent || getPost.addPicture)) {
+      return;
+    }
+
     const load = await this.loadXML(getPost.url);
     if (!load.success || load.url === getPost.lastUrl) {
       return;

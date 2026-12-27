@@ -1,3 +1,4 @@
+import { requireAi } from './ai.availability';
 import { Injectable } from '@nestjs/common';
 import OpenAI from 'openai';
 import { shuffle } from 'lodash';
@@ -39,6 +40,7 @@ export class OpenaiService {
     segments: { start: number; end: number; text: string }[],
     maxClips: number
   ) {
+    requireAi();
     const { clips } = (
       await openai.chat.completions.parse(
         {
@@ -76,6 +78,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generateImage(prompt: string, isVertical = false) {
+    requireAi();
     // gpt-image models always return base64 (b64_json) and do not accept the
     // `response_format` parameter, unlike the deprecated dall-e-3.
     const generate = (
@@ -94,6 +97,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generatePromptForPicture(prompt: string) {
+    requireAi();
     return (
       (
         await openai.chat.completions.parse({
@@ -115,6 +119,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generateVoiceFromText(prompt: string) {
+    requireAi();
     return (
       (
         await openai.chat.completions.parse({
@@ -136,6 +141,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generatePosts(content: string) {
+    requireAi();
     // gpt-6 models do not accept the `n` parameter, so each of the 5
     // variations of a prompt is its own request
     const posts = (
@@ -185,6 +191,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
     );
   }
   async extractWebsiteText(content: string) {
+    requireAi();
     const websiteContent = await openai.chat.completions.create({
       messages: [
         {
@@ -206,6 +213,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async separatePosts(content: string, len: number) {
+    requireAi();
     const SeparatePostsPrompt = z.object({
       posts: z.array(z.string()),
     });
@@ -284,6 +292,7 @@ Clips must not overlap. Write the title and the post in this language, whatever 
   }
 
   async generateSlidesFromText(text: string) {
+    requireAi();
     for (let i = 0; i < 3; i++) {
       try {
         const message = `You are an assistant that takes a text and break it into slides, each slide should have an image prompt and voice text to be later used to generate a video and voice, image prompt should capture the essence of the slide and also have a back dark gradient on top, image prompt should not contain text in the picture, generate between 3-5 slides maximum`;

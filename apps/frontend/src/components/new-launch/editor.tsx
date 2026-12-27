@@ -12,6 +12,7 @@ import React, {
   useImperativeHandle,
 } from 'react';
 import clsx from 'clsx';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import EmojiPicker from 'emoji-picker-react';
 import { Theme } from 'emoji-picker-react';
@@ -143,6 +144,33 @@ const insertImages = (
     ?.run();
 };
 
+function EditorCopilot({ content, setValue }: {
+  content: string[];
+  setValue: (value: string[]) => void;
+}) {
+  useCopilotReadable({
+    description: 'Current content of posts',
+    value: content,
+  });
+
+  useCopilotAction({
+    name: 'setPosts',
+    description: 'a thread of posts',
+    parameters: [
+      {
+        name: 'content',
+        type: 'string[]',
+        description: 'a thread of posts',
+      },
+    ],
+    handler: async ({ content }) => {
+      setValue(content);
+    },
+  });
+
+  return null;
+}
+
 export const EditorWrapper: FC<{
   totalPosts: number;
   value: string;
@@ -234,6 +262,7 @@ export const EditorWrapper: FC<{
     return current === 'global' || !!internal;
   }, [current, internal]);
 
+  const { disableAi } = useVariables();
   const items = useMemo(() => {
     if (internal) {
       return internal.integrationValue;
@@ -269,26 +298,6 @@ export const EditorWrapper: FC<{
     },
     [internal, items]
   );
-
-  useCopilotReadable({
-    description: 'Current content of posts',
-    value: items.map((p) => p.content),
-  });
-
-  useCopilotAction({
-    name: 'setPosts',
-    description: 'a thread of posts',
-    parameters: [
-      {
-        name: 'content',
-        type: 'string[]',
-        description: 'a thread of posts',
-      },
-    ],
-    handler: async ({ content }) => {
-      setValue(content);
-    },
-  });
 
   const changeValue = useCallback(
     (index: number) => (value: string) => {
@@ -463,6 +472,9 @@ export const EditorWrapper: FC<{
           'bg-newSettings mobile:bg-transparent rounded-[12px]'
       )}
     >
+      {!disableAi && (
+        <EditorCopilot content={items.map((p) => p.content)} setValue={setValue} />
+      )}
       {isCreateSet && current !== 'global' && (
         <>
           <div className="text-center absolute w-full h-full left-0 top-0 items-center justify-center flex z-[101] flex-col gap-[16px]">

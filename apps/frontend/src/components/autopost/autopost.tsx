@@ -1,6 +1,7 @@
 'use client';
 
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
 import { Button } from '@gitroom/react/form/button';
@@ -14,7 +15,7 @@ import { PickPlatforms } from '@gitroom/frontend/components/launches/helpers/pic
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
-import { CopilotTextarea } from '@copilotkit/react-textarea';
+import { OptionalCopilotTextarea } from '@gitroom/frontend/components/layout/optional.copilot';
 import { Slider } from '@gitroom/react/form/slider';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 export const Autopost: FC = () => {
@@ -168,6 +169,7 @@ export const AddOrEditWebhook: FC<{
   reload: () => void;
 }> = (props) => {
   const { data, reload } = props;
+  const { disableAi } = useVariables();
   const fetch = useFetch();
   const t = useT();
   const options = getOptions(t);
@@ -191,11 +193,8 @@ export const AddOrEditWebhook: FC<{
       url: data?.url || '',
       // eslint-disable-next-line no-prototype-builtins
       active: data?.hasOwnProperty?.('active') ? data?.active : true,
-      addPicture: data?.addPicture || false,
-      // eslint-disable-next-line no-prototype-builtins
-      generateContent: data?.hasOwnProperty?.('generateContent')
-        ? data?.generateContent
-        : true,
+      addPicture: !disableAi && !!data?.addPicture,
+      generateContent: !disableAi && (data?.generateContent ?? true),
       integrations: JSON.parse(data?.integrations || '[]') || [],
     },
   });
@@ -312,26 +311,27 @@ export const AddOrEditWebhook: FC<{
                 </option>
               ))}
             </Select>
-            <Select
-              label="Autogenerate content"
-              translationKey="label_autogenerate_content"
-              {...form.register('generateContent', {
-                setValueAs: (value) => value === 'true' || value === true,
-              })}
-            >
-              {optionsChoose.map((option) => (
-                <option key={String(option.value)} value={String(option.value)}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+            {!disableAi && (
+              <Select
+                label="Autogenerate content"
+                translationKey="label_autogenerate_content"
+                {...form.register('generateContent', {
+                  setValueAs: (value) => value === 'true' || value === true,
+                })}
+              >
+                {optionsChoose.map((option) => (
+                  <option key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            )}
             {!generateContent && (
               <>
                 <div className={`text-[14px] mb-[6px]`}>
                   {t('post_content', 'Post content')}
                 </div>
-                <CopilotTextarea
-                  disableBranding={true}
+                <OptionalCopilotTextarea
                   className={clsx(
                     '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#612AD5] bg-customColor2 outline-none mb-[16px] border-fifth border rounded-[4px]'
                   )}
@@ -340,26 +340,25 @@ export const AddOrEditWebhook: FC<{
                     form.setValue('content', e.target.value);
                   }}
                   placeholder={t('write_your_post_placeholder', 'Write your post...')}
-                  autosuggestionsConfig={{
-                    textareaPurpose: `Assist me in writing social media post`,
-                    chatApiConfigs: {},
-                  }}
+                  purpose="Assist me in writing social media post"
                 />
               </>
             )}
-            <Select
-              label="Generate Picture?"
-              translationKey="label_generate_picture"
-              {...form.register('addPicture', {
-                setValueAs: (value) => value === 'true' || value === true,
-              })}
-            >
-              {optionsChoose.map((option) => (
-                <option key={String(option.value)} value={String(option.value)}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
+            {!disableAi && (
+              <Select
+                label="Generate Picture?"
+                translationKey="label_generate_picture"
+                {...form.register('addPicture', {
+                  setValueAs: (value) => value === 'true' || value === true,
+                })}
+              >
+                {optionsChoose.map((option) => (
+                  <option key={String(option.value)} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            )}
             <Select
               value={allIntegrations.value}
               name="integrations"

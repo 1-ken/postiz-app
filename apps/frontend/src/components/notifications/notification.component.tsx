@@ -66,23 +66,30 @@ const useNotificationsList = () => {
   return useSWR(
     'notifications',
     async () => {
-      return await (await fetch('/notifications/list')).json();
+      const response = await fetch('/notifications/list');
+      if (!response.ok) throw new Error('Failed to load notifications');
+      const result = await response.json();
+      if (!Array.isArray(result?.notifications)) {
+        throw new Error('Invalid notification list');
+      }
+      return result;
     },
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
       dedupingInterval: 0,
+      shouldRetryOnError: false,
     }
   );
 };
 export const NotificationOpenComponent = () => {
   const t = useT();
-  const { data, isLoading, isValidating } = useNotificationsList();
+  const { data, error, mutate, isLoading, isValidating } = useNotificationsList();
   const notifications: { createdAt: string; content: string }[] =
     data?.notifications || [];
   // reopening shows the cached list first, only the fresh one knows what is new
   const isNew = (createdAt: string) =>
-    !isValidating &&
+    !error && !isValidating &&
     new Date(createdAt) > new Date(data?.lastReadNotifications);
   const newCount = notifications.filter((p) => isNew(p.createdAt)).length;
   return (
@@ -111,7 +118,17 @@ export const NotificationOpenComponent = () => {
             <ReactLoading type="spin" width={32} height={32} />
           </div>
         )}
-        {!isLoading && !notifications.length && (
+        {error && (
+          <button
+            type="button"
+            className="p-4 text-center"
+            disabled={isValidating}
+            onClick={() => void mutate()}
+          >
+            {t('notifications_retry', 'Could not refresh notifications. Try again.')}
+          </button>
+        )}
+        {!error && !isLoading && !notifications.length && (
           <div className="flex flex-col items-center justify-center gap-[12px] py-[40px] px-[16px] text-center">
             <div className="w-[48px] h-[48px] rounded-full bg-[#612bd3]/10 flex items-center justify-center text-[#612bd3]">
               <svg
@@ -150,10 +167,30 @@ const NotificationComponent = () => {
   const fetch = useFetch();
   const [show, setShow] = useState(false);
   const loadNotifications = useCallback(async () => {
-    return await (await fetch('/notifications')).json();
-  }, []);
+    const response = await fetch('/notifications');
+    if (!response.ok) {
+      throw Object.assign(new Error('Failed to load unread count'), {
+        status: response.status,
+      });
+    }
+    const result = await response.json();
+    if (typeof result?.total !== 'number') {
+      throw new Error('Invalid notification count');
+    }
+    return result;
+  }, [fetch]);
   const { data, mutate } = useSWR('notifications-list', loadNotifications, {
     refreshInterval: 30000,
+    // Keep stale counts during outages. Focus and reconnect trigger fresh checks.
+    onErrorRetry(error, _key, _config, revalidate, { retryCount }) {
+      if (retryCount > 2) return;
+      if (error.status >= 400 && error.status < 500 && error.status !== 429) return;
+      setTimeout(() => {
+        if (document.visibilityState === 'visible' && navigator.onLine) {
+          void revalidate({ retryCount });
+        }
+      }, retryCount === 1 && !error.status ? 5000 : 30000);
+    },
   });
   const changeShow = useCallback(() => {
     mutate(

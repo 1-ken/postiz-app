@@ -90,6 +90,7 @@ services:
       # SENTRY_SPOTLIGHT: '1'
 
       # === Misc Settings
+      DISABLE_AI: ${DISABLE_AI:-false}
       OPENAI_API_KEY: ''
       # Only this OAuth client can receive verified user email claims via OIDC.
       OPENAI_OAUTH_CLIENT_ID: ''

@@ -1,3 +1,4 @@
+import { requireAi } from '@gitroom/nestjs-libraries/openai/ai.availability';
 import {
   Body,
   Controller,
@@ -264,6 +265,7 @@ export class PostsController {
     @Body() body: GeneratorDto,
     @Res({ passthrough: false }) res: Response
   ) {
+    requireAi();
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     try {
       for await (const event of this._agentGraphService.start(org.id, body)) {
@@ -310,6 +312,7 @@ export class PostsController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: { content: string; len: number }
   ) {
+    requireAi();
     return this._postsService.separatePosts(body.content, body.len);
   }
 }

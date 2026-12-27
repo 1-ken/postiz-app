@@ -17,7 +17,7 @@ Replace `example.com` with your domain everywhere.
 |------|--------|---------|
 | `app.example.com` | Vercel | Next.js frontend |
 | `api.example.com` | Dokploy `postiz-backend` | Nest API (port 3000) |
-| `media.example.com` | Cloudflare R2 | Public media |
+| `media.fuelhull.com` | Cloudflare R2 | Public media |
 | (internal) | Dokploy | `postiz-postgres`, `postiz-redis`, `temporal`, `postiz-orchestrator`, sidecar |
 
 Env templates:
@@ -41,7 +41,9 @@ Env templates:
 
 ## Step 1 — Cloudflare R2 (media)
 
-### 1.1 Create the bucket
+### 1.1 Select the bucket
+
+For an existing deployment, reuse the bucket that serves `media.applawn.com` and keep that domain connected. For a new deployment, create a bucket as follows.
 
 1. Cloudflare Dashboard → **R2 Object Storage** → **Create bucket**.
 2. Name: e.g. `postiz-media`.
@@ -50,8 +52,9 @@ Env templates:
 ### 1.2 Public custom domain
 
 1. Open the bucket → **Settings** → **Custom Domains**.
-2. Connect `media.example.com` (follow Cloudflare DNS prompts).
-3. Wait until the domain status is active. Public object URLs will look like `https://media.example.com/...`.
+2. Connect `media.fuelhull.com` (follow Cloudflare DNS prompts).
+3. Wait until the domain status is active. Public object URLs will look like `https://media.fuelhull.com/...`.
+4. Test a known image and video over HTTPS before switching services. Use the same URL without a trailing slash on the backend, orchestrator and Vercel. No database rewrite is needed.
 
 ### 1.3 API token
 
@@ -87,7 +90,7 @@ You will paste these into Dokploy / Vercel in later steps:
 | `CLOUDFLARE_ACCESS_KEY` | Access Key ID |
 | `CLOUDFLARE_SECRET_ACCESS_KEY` | Secret Access Key |
 | `CLOUDFLARE_BUCKETNAME` | `postiz-media` |
-| `CLOUDFLARE_BUCKET_URL` | `https://media.example.com` |
+| `CLOUDFLARE_BUCKET_URL` | `https://media.fuelhull.com` |
 | `CLOUDFLARE_REGION` | `auto` |
 
 ---
@@ -150,6 +153,8 @@ The compose also runs a one-shot `temporal-init` service. It removes the unused 
 
 ## Step 4 — Dokploy application: `postiz-backend`
 
+Set `DISABLE_AI=true` on the backend, orchestrator and Vercel and redeploy them together to turn off Copilot and post generation. Existing AI-dependent RSS rules skip execution while disabled. Manual posts and non-AI rules continue to run. Unset the flag to restore the previous behavior.
+
 Same idea as `sidecar-api`: Dockerfile app + public HTTPS domain + env.
 
 ### 4.1 Create the app
@@ -187,7 +192,8 @@ CLOUDFLARE_ACCOUNT_ID=
 CLOUDFLARE_ACCESS_KEY=
 CLOUDFLARE_SECRET_ACCESS_KEY=
 CLOUDFLARE_BUCKETNAME=postiz-media
-CLOUDFLARE_BUCKET_URL=https://media.example.com
+CLOUDFLARE_BUCKET_URL=https://media.fuelhull.com
+DISABLE_AI=true
 CLOUDFLARE_REGION=auto
 
 SIDECAR_BASE_URL=http://sidecar-api:8000/api/v1
@@ -246,7 +252,8 @@ NEXT_PUBLIC_BACKEND_URL=https://api.example.com
 BACKEND_INTERNAL_URL=https://api.example.com
 IS_GENERAL=true
 STORAGE_PROVIDER=cloudflare
-CLOUDFLARE_BUCKET_URL=https://media.example.com
+CLOUDFLARE_BUCKET_URL=https://media.fuelhull.com
+DISABLE_AI=true
 ```
 
 `NEXT_PUBLIC_*` are inlined at **build** time. Changing them requires a **redeploy**.
@@ -283,7 +290,7 @@ How to get `POSTIZ_API_KEY`:
 ## Step 8 — Cutover checks
 
 1. Register / log in on `https://app.example.com`. Confirm the auth cookie is on `.example.com`.
-2. Upload an image; the URL should be under `https://media.example.com/...`.
+2. Upload an image; the URL should be under `https://media.fuelhull.com/...`.
 3. Settings → **Brand Automation** is visible.
 4. Connect a channel (Bluesky is simplest), schedule a post a few minutes out; confirm orchestrator / Temporal activity in logs.
 5. Sidecar health:

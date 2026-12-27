@@ -11,6 +11,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { Button } from '@gitroom/react/form/button';
 import useSWR from 'swr';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -793,6 +794,7 @@ export const MultiMediaComponent: FC<{
     insertInContent,
   } = props;
   const user = useUser();
+  const { disableAi } = useVariables();
   const modals = useModals();
   const t = useT();
   useEffect(() => {
@@ -990,11 +992,11 @@ export const MultiMediaComponent: FC<{
                   </div>
                 </div>
 
-                {!insertInContent && (
+                {!disableAi && !insertInContent && (
                   <ThirdPartyMedia allData={allData} onChange={changeMedia} />
                 )}
 
-                {!!user?.tier?.ai && (
+                {!disableAi && !!user?.tier?.ai && (
                   <>
                     <AiImage value={text} onChange={changeMedia} />
                     {!insertInContent && (

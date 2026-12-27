@@ -24,6 +24,7 @@ interface VariableContextInterface {
   neynarClientId: string;
   appleClientId: string;
   isSecured: boolean;
+  disableAi: boolean;
   disableImageCompression: boolean;
   disableXAnalytics: boolean;
   language: string;
@@ -59,6 +60,7 @@ const VariableContext = createContext({
   facebookPixel: '',
   neynarClientId: '',
   appleClientId: '',
+  disableAi: false,
   disableImageCompression: false,
   disableXAnalytics: false,
   language: '',

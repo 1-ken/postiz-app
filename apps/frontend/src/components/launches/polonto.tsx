@@ -1,5 +1,6 @@
 'use client';
 
+import { useVariables } from '@gitroom/react/helpers/variable.context';
 import {
   createContext,
   FC,
@@ -89,12 +90,13 @@ const Polonto: FC<{
   }, []);
 
   const user = useUser();
+  const { disableAi } = useVariables();
   const features = useMemo(() => {
     return [
       ...DEFAULT_SECTIONS,
-      ...(user?.tier?.image_generator ? [PictureGeneratorSection] : []),
+      ...(!disableAi && user?.tier?.image_generator ? [PictureGeneratorSection] : []),
     ] as any[];
-  }, [user?.tier?.image_generator]);
+  }, [disableAi, user?.tier?.image_generator]);
   useEffect(() => {
     store.addPage({
       width: props.width || 540,

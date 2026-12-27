@@ -1,3 +1,4 @@
+import { requireAi } from '@gitroom/nestjs-libraries/openai/ai.availability';
 import {
   Body,
   Controller,
@@ -48,6 +49,7 @@ export class PublicController {
     ) {
       return;
     }
+    requireAi();
     return this._agentGraphInsertService.newPost(body.text);
   }
 

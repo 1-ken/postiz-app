@@ -1,3 +1,4 @@
+import { requireAi } from '@gitroom/nestjs-libraries/openai/ai.availability';
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Organization } from '@prisma/client';
@@ -15,6 +16,7 @@ export class ClippingController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: ClippingDto
   ) {
+    requireAi();
     return this._clippingService.startClipping(org, body);
   }
 

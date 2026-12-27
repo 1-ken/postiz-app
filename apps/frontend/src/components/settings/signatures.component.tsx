@@ -8,7 +8,7 @@ import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.titl
 import { array, boolean, object, string } from 'yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { CopilotTextarea } from '@copilotkit/react-textarea';
+import { OptionalCopilotTextarea } from '@gitroom/frontend/components/layout/optional.copilot';
 import { Select } from '@gitroom/react/form/select';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -226,8 +226,7 @@ const AddOrRemoveSignature: FC<{
           </button>
 
           <div className="relative bg-customColor2">
-            <CopilotTextarea
-              disableBranding={true}
+            <OptionalCopilotTextarea
               className={clsx(
                 '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#612AD5] bg-bigStrip outline-none'
               )}
@@ -236,10 +235,7 @@ const AddOrRemoveSignature: FC<{
                 form.setValue('content', e.target.value);
               }}
               placeholder="Write your signature..."
-              autosuggestionsConfig={{
-                textareaPurpose: `Assist me in writing social media signature`,
-                chatApiConfigs: {},
-              }}
+              purpose="Assist me in writing social media signature"
             />
           </div>
 

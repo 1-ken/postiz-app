@@ -1,3 +1,4 @@
+import { requireAi } from '@gitroom/nestjs-libraries/openai/ai.availability';
 import {
   BadRequestException,
   Body,
@@ -45,7 +46,7 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: VideoDto
   ) {
-    console.log('hello');
+    requireAi();
     return this._mediaService.generateVideo(org, body);
   }
 
@@ -56,6 +57,7 @@ export class MediaController {
     @Body('prompt') prompt: string,
     isPicturePrompt = false
   ) {
+    requireAi();
     const total = await this._subscriptionService.checkCredits(org);
     if (process.env.STRIPE_PUBLISHABLE_KEY && total.credits <= 0) {
       return false;
@@ -225,6 +227,7 @@ export class MediaController {
     @GetOrgFromRequest() org: Organization,
     @Param('type') type: string
   ) {
+    requireAi();
     return this._mediaService.generateVideoAllowed(org, type);
   }
 }

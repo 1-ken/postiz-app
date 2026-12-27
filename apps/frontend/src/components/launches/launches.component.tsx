@@ -472,7 +472,7 @@ export const MenuComponent: FC<
 export const LaunchesComponent = () => {
   const fetch = useFetch();
   const user = useUser();
-  const { billingEnabled } = useVariables();
+  const { billingEnabled, disableAi } = useVariables();
   const router = useRouter();
   const search = useSearchParams();
   const toast = useToaster();
@@ -725,7 +725,7 @@ export const LaunchesComponent = () => {
               <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
                 {sortedIntegrations?.length > 0 && <NewPost />}
                 {sortedIntegrations?.length > 0 &&
-                  user?.tier?.ai &&
+                  !disableAi && user?.tier?.ai &&
                   billingEnabled && <GeneratorComponent />}
               </div>
             </div>
@@ -804,7 +804,7 @@ export const LaunchesComponent = () => {
             {sortedIntegrations?.length > 0 ? (
               <>
                 <NewPost />
-                {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
+                {!disableAi && user?.tier?.ai && billingEnabled && <GeneratorComponent />}
               </>
             ) : (
               <div className="flex-1">

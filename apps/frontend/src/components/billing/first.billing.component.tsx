@@ -334,6 +334,7 @@ type FeatureItem = {
 
 export const useBillingFeatures = (tier: string) => {
   const t = useT();
+  const { disableAi } = useVariables();
   const features = useMemo(() => {
     const currentPricing = pricing[tier];
     const channelsOr = currentPricing.channel;
@@ -360,7 +361,7 @@ export const useBillingFeatures = (tier: string) => {
         defaultValue: 'Unlimited team members',
       });
     }
-    if (currentPricing?.ai) {
+    if (!disableAi && currentPricing?.ai) {
       list.push({
         key: 'billing_ai_auto_complete',
         defaultValue: 'AI auto-complete',
@@ -375,21 +376,21 @@ export const useBillingFeatures = (tier: string) => {
       key: 'billing_advanced_picture_editor',
       defaultValue: 'Advanced Picture Editor',
     });
-    if (currentPricing?.image_generator) {
+    if (!disableAi && currentPricing?.image_generator) {
       list.push({
         key: 'billing_ai_images_per_month',
         defaultValue: 'AI Images per month',
         prefix: currentPricing?.image_generation_count,
       });
     }
-    if (currentPricing?.generate_videos) {
+    if (!disableAi && currentPricing?.generate_videos) {
       list.push({
         key: 'billing_ai_videos_per_month',
         defaultValue: 'AI Videos per month',
         prefix: currentPricing?.generate_videos,
       });
     }
-    if (currentPricing?.clipping_minutes) {
+    if (!disableAi && currentPricing?.clipping_minutes) {
       list.push({
         key: 'billing_clipping_minutes_per_month',
         defaultValue: 'minutes of AI video clipping per month',
@@ -397,7 +398,7 @@ export const useBillingFeatures = (tier: string) => {
       });
     }
     return list;
-  }, [tier]);
+  }, [tier, disableAi]);
 
   const renderFeature = (feature: FeatureItem) => {
     const translatedText = t(feature.key, feature.defaultValue);
