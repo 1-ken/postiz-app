@@ -17,7 +17,7 @@ function PlatformCopilot({ isMain, integrations, handler }: {
   isMain: boolean;
   integrations: Integrations[];
   handler: (args: { integrationsId: string[] }) => Promise<void>;
-}) {
+}): null {
   useCopilotReadable({
     description: isMain
       ? 'All available platforms channels'

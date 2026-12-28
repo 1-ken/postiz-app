@@ -147,7 +147,7 @@ const insertImages = (
 function EditorCopilot({ content, setValue }: {
   content: string[];
   setValue: (value: string[]) => void;
-}) {
+}): null {
   useCopilotReadable({
     description: 'Current content of posts',
     value: content,

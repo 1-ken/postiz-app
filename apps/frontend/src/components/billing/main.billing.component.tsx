@@ -504,13 +504,14 @@ export const MainBillingComponent: FC<{
           }
           return;
         }
-        const activeTypes = disableAi ? [] : creditTypes;
-        const credits = await Promise.all(activeTypes.map(loadCredits));
-        activeTypes.forEach((type, index) =>
-          mutate(`/copilot/credits?type=${type}`, credits[index], {
-            revalidate: false,
-          })
-        );
+        if (!disableAi) {
+          const credits = await Promise.all(creditTypes.map(loadCredits));
+          creditTypes.forEach((type, index) =>
+            mutate(`/copilot/credits?type=${type}`, credits[index], {
+              revalidate: false,
+            })
+          );
+        }
         mutate('/user/subscription', current, { revalidate: false });
       } catch (err) {}
     },
