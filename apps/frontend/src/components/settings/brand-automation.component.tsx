@@ -138,6 +138,18 @@ function assetCaptionsMap(asset: any): Partial<Record<CaptionPlatform, string>> 
   return out;
 }
 
+type ChannelMapping = {
+  platform: string;
+  postiz_integration_id: string;
+  is_active: boolean;
+};
+
+function activeMappings(brand?: { channels?: ChannelMapping[] }) {
+  return (brand?.channels || []).filter(
+    (channel) => channel.is_active && channel.postiz_integration_id
+  );
+}
+
 function OverviewRow({
   label,
   value,
@@ -247,24 +259,21 @@ export const BrandAutomationComponent: FC = () => {
     );
   }, [integrations]);
 
-  const blueskyLabel = useMemo(() => {
-    const id =
-      form.blueskyIntegrationId ||
-      brand?.channels?.find((c: any) => c.platform === 'bluesky')
-        ?.postiz_integration_id;
-    if (!id) return null;
-    const ch = blueskyChannels.find((c: any) => c.id === id);
-    return ch?.name || ch?.profile || id;
-  }, [form.blueskyIntegrationId, brand?.channels, blueskyChannels]);
+  const mappedBlueskyId = activeMappings(brand).find(
+    (channel) => channel.platform === 'bluesky'
+  )?.postiz_integration_id;
+  const mappedBluesky = blueskyChannels.find(
+    (channel: any) => channel.id === mappedBlueskyId
+  );
+  const blueskyLabel = mappedBlueskyId
+    ? mappedBluesky?.name || mappedBluesky?.profile || mappedBlueskyId
+    : t('brand_channel_unmapped', 'No active Bluesky mapping');
 
   useEffect(() => {
     if (!brand) return;
     const always = brand.guide?.hashtags?.always || [];
     const banned = brand.guide?.banned_words || [];
     const ctas = brand.guide?.cta_patterns || [];
-    const bluesky = (brand.channels || []).find(
-      (c: any) => c.platform === 'bluesky' && c.is_active !== false
-    );
     setForm({
       name: brand.name || '',
       slug: brand.slug || '',
@@ -284,9 +293,9 @@ export const BrandAutomationComponent: FC = () => {
       maxMediaMb: bytesToMbInput(brand.max_media_bytes),
       driveInboxFolderId: brand.drive_inbox_folder_id || '',
       driveProcessedFolderId: brand.drive_processed_folder_id || '',
-      blueskyIntegrationId: bluesky?.postiz_integration_id || '',
+      blueskyIntegrationId: mappedBlueskyId || '',
     });
-  }, [brand]);
+  }, [brand, mappedBlueskyId]);
 
   useEffect(() => {
     const items = pending?.items;
@@ -357,7 +366,7 @@ export const BrandAutomationComponent: FC = () => {
       if (current === 5) {
         if (!blueskyChannels.length)
           return 'Connect a Bluesky channel in Postiz first';
-        if (!form.blueskyIntegrationId)
+        if (!blueskyChannels.some((ch: any) => ch.id === form.blueskyIntegrationId))
           return 'Select a Bluesky channel to map';
       }
       return null;
@@ -441,6 +450,20 @@ export const BrandAutomationComponent: FC = () => {
         );
         return false;
       }
+      const savedMapping = activeMappings(body.brand).some(
+        (channel) =>
+          channel.platform === 'bluesky' &&
+          channel.postiz_integration_id === form.blueskyIntegrationId
+      );
+      if (!savedMapping) {
+        toast.show(
+          t('brand_mapping_failed', 'Sidecar did not confirm the selected Bluesky channel. Select the channel and save again.'),
+          'warning'
+        );
+        startEditing(5);
+        return false;
+      }
+      setSyncResult(null);
       toast.show(t('brand_saved', 'Brand automation saved'), 'success');
       await mutateStatus();
       if (payload.automation_mode === 'approval_required') {
@@ -459,6 +482,7 @@ export const BrandAutomationComponent: FC = () => {
     t,
     toast,
     validateStep,
+    startEditing,
   ]);
 
   const runSync = useCallback(async () => {
@@ -470,6 +494,19 @@ export const BrandAutomationComponent: FC = () => {
     setSyncing(true);
     setSyncResult(null);
     try {
+      if (linked && !editing) {
+        const current = await fetch('/sidecar/brand');
+        const data = await current.json().catch(() => null);
+        if (!current.ok || !data?.brand || data.brand.id !== brand.id) {
+          toast.show(t('brand_check_failed', 'Could not verify this brand. Reload before syncing.'), 'warning');
+          return;
+        }
+        if (data.brand.automation_mode === 'auto_schedule' && !activeMappings(data.brand).length) {
+          toast.show(t('brand_mapping_required', 'Select a channel and save this brand before auto-scheduling.'), 'warning');
+          startEditing(5);
+          return;
+        }
+      }
       const res = await fetch('/sidecar/brand/sync?max_items=5', {
         method: 'POST',
       });
@@ -490,6 +527,8 @@ export const BrandAutomationComponent: FC = () => {
       setSyncing(false);
     }
   }, [
+    brand,
+    startEditing,
     editing,
     fetch,
     linked,
@@ -642,10 +681,14 @@ export const BrandAutomationComponent: FC = () => {
         {syncResult.processed_count ?? 0} · submitted{' '}
         {syncResult.submitted_count ?? 0}
       </div>
+      {!!syncResult.assets?.length && (
+        <div>{t('brand_recent_assets', 'Recent files, including earlier syncs')}</div>
+      )}
       {(syncResult.assets || []).map((a: any) => (
         <div key={a.asset_id || a.id} className="border-t border-fifth pt-[8px]">
           <div className="font-medium">{a.filename}</div>
           <div className="text-customColor18">
+            {a.updated_at && formatAutomationTime(a.updated_at) + ' · '}
             status: {a.status}
             {a.scheduled_for
               ? ` · scheduled: ${formatAutomationTime(a.scheduled_for)}`

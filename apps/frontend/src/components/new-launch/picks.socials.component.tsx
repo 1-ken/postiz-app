@@ -9,6 +9,7 @@ import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import { Check } from '@gitroom/frontend/components/launches/tags.component';
 import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
 import {
+  channelAvatarFallback,
   isBrandMark,
   PlatformIcon,
 } from '@gitroom/frontend/components/ui/platform.icon.component';
@@ -50,8 +51,8 @@ export const IntegrationListRow: FC<{
     >
       <div className="relative">
         <ImageWithFallback
-          fallbackSrc="/no-picture.jpg"
-          src={integration.picture || '/no-picture.jpg'}
+          fallbackSrc={channelAvatarFallback(integration.identifier)}
+          src={integration.picture || ''}
           className={clsx('rounded-[8px] min-w-[40px] min-h-[40px]', dimParts)}
           alt={integration.identifier}
           width={40}
@@ -172,8 +173,8 @@ export const PicksSocialsComponent: FC<{
                   )}
                 >
                   <ImageWithFallback
-                    fallbackSrc="/no-picture.jpg"
-                    src={integration.picture || '/no-picture.jpg'}
+                    fallbackSrc={channelAvatarFallback(integration.identifier)}
+                    src={integration.picture || ''}
                     className={clsx(
                       'rounded-full transition-all min-w-[42px] border-[1.5px] min-h-[42px]',
                       selectedIntegrations.findIndex(

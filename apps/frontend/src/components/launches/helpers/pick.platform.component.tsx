@@ -4,8 +4,9 @@ import { Integrations } from '@gitroom/frontend/components/launches/calendar.con
 import { useMoveToIntegrationListener } from '@gitroom/frontend/components/launches/helpers/use.move.to.integration';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import clsx from 'clsx';
-import SafeImage from '@gitroom/react/helpers/safe.image';
+import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import {
+  channelAvatarFallback,
   isBrandMark,
   PlatformIcon,
 } from '@gitroom/frontend/components/ui/platform.icon.component';
@@ -256,8 +257,9 @@ export const PickPlatforms: FC<{
                       >
                         {/* a brand mark can't be dimmed with its channel: the
                             avatar is instead (see isBrandMark) */}
-                        <SafeImage
-                          src={integration.picture || '/no-picture.jpg'}
+                        <ImageWithFallback
+                          fallbackSrc={channelAvatarFallback(integration.identifier)}
+                          src={integration.picture}
                           className={clsx(
                             'rounded-full',
                             selectedAccounts.findIndex(
@@ -307,8 +309,9 @@ export const PickPlatforms: FC<{
                                 'flex items-center gap-[6px]'
                             )}
                           >
-                            <img
-                              src={integration.picture || '/no-picture.jpg'}
+                            <ImageWithFallback
+                              fallbackSrc={channelAvatarFallback(integration.identifier)}
+                              src={integration.picture}
                               className="rounded-full"
                               alt={integration.identifier}
                               width={24}

@@ -19,7 +19,7 @@ const ImageWithFallback: FC<ImageSrc> = (props) => {
     <SafeImage
       alt=""
       {...rest}
-      src={imgSrc}
+      src={imgSrc || fallbackSrc}
       onError={() => {
         setImgSrc(fallbackSrc);
       }}

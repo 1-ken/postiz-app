@@ -49,6 +49,9 @@ const brandMarks: Record<
 export const isBrandMark = (identifier?: string) =>
   !!brandMarks[identifier || ''];
 
+export const channelAvatarFallback = (identifier?: string) =>
+  identifier === 'bluesky' ? '/icons/platforms/bluesky.png' : '/no-picture.jpg';
+
 // The platform icon of a channel. `className` positions it, `iconClassName`
 // styles the square icon (rounding, border). A brand mark is at least as wide
 // as the square icon and never under its minimum height, so it is bigger than

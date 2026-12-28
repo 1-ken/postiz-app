@@ -18,6 +18,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Integration } from '@prisma/client';
 import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
 import {
+  channelAvatarFallback,
   isBrandMark,
   PlatformIcon,
 } from '@gitroom/frontend/components/ui/platform.icon.component';
@@ -403,8 +404,8 @@ export const MenuComponent: FC<
           </div>
         )}
         <ImageWithFallback
-          fallbackSrc={'/no-picture.jpg'}
-          src={integration.picture || '/no-picture.jpg'}
+          fallbackSrc={channelAvatarFallback(integration.identifier)}
+          src={integration.picture || ''}
           className={clsx(
             'rounded-[8px] min-w-[36px] min-h-[36px]',
             isBrandMark(integration.identifier) &&
