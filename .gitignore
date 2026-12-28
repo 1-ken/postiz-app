@@ -5,6 +5,8 @@ dist
 tmp
 /out-tsc
 .env
+.env.prod.*
+.env.deploy
 .apple
 # dependencies
 node_modules

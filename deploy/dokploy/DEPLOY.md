@@ -3,7 +3,7 @@
 Step-by-step guide matching how Sidecar was deployed (database first, then apps).  
 **Backend + orchestrator + Temporal + databases** live on Dokploy. **Frontend** lives on Vercel. **Media** lives on Cloudflare R2.
 
-**Do not build the backend or orchestrator on the VPS.** Dokploy should pull a finished image, the same way Temporal does. A GitHub/Dockerfile deploy compiles on the server and takes the better part of an hour. Follow [../ci-builder/SETUP.md](../ci-builder/SETUP.md) Step 4: provider **Docker**, images `ghcr.io/<builder>/postiz-backend:latest` and `ghcr.io/<builder>/postiz-orchestrator:latest`.
+Build the backend and orchestrator on your PC and publish to GHCR using the [local deployment guide](../local/SETUP.md). Dokploy pulls the finished images. Keep the existing database, Redis, Temporal and Sidecar services running.
 
 Assumes Sidecar (`sidecar-api`, `sidecar-worker`, Postgres, `google.json` file mounts) is already on the same Dokploy project / `dokploy-network`.
 
@@ -155,20 +155,15 @@ The compose also runs a one-shot `temporal-init` service. It removes the unused 
 
 Set `DISABLE_AI=true` on the backend, orchestrator and Vercel and redeploy them together to turn off Copilot and post generation. Existing AI-dependent RSS rules skip execution while disabled. Manual posts and non-AI rules continue to run. Unset the flag to restore the previous behavior.
 
-Same idea as `sidecar-api`: Dockerfile app + public HTTPS domain + env.
+### 4.1 Configure the app
 
-### 4.1 Create the app
-
-1. Dokploy → **Application** → Build type **Dockerfile**.
-2. Dockerfile path: `apps/backend/Dockerfile`.
-3. Build context: `.` (repository root).
-4. App / service name: **`postiz-backend`** (other services call this hostname).
-5. Attach to `dokploy-network`.
-6. Build machine should have **~8 GB RAM** (or build in CI and deploy a registry image).
+1. Select **Docker Image** for **postiz-backend** and enter `ghcr.io/1-ken/postiz-backend:latest`.
+2. Configure GHCR pull credentials as described in the [local deployment guide](../local/SETUP.md).
+3. Keep the service name and attach to `dokploy-network`.
 
 ### 4.2 Environment
 
-Paste and fill [postiz.env.example](./postiz.env.example). Minimum required:
+Import `.env.prod.backend` in Dokploy. For a new installation, use [postiz.env.example](./postiz.env.example) as a starting point. Back up PostgreSQL before deploying with `RUN_DB_PUSH=true`.
 
 ```text
 MAIN_URL=https://app.example.com
@@ -220,9 +215,9 @@ Notes:
 
 Same idea as `sidecar-worker`: internal worker, **no** public domain.
 
-1. Application → Dockerfile `apps/orchestrator/Dockerfile`, context `.`.
+1. Select **Docker Image** and enter `ghcr.io/1-ken/postiz-orchestrator:latest`. Use the same GHCR credentials and internal port `3002`.
 2. App name: **`postiz-orchestrator`**.
-3. Same env as backend, except set `RUN_DB_PUSH=false` (or omit; orchestrator ignores it).
+3. Import `.env.prod.orchastrator` with `RUN_DB_PUSH=false`.
 4. Same `dokploy-network`. No domain.
 5. Deploy **after** Temporal + `postiz-backend` are healthy.
 6. Logs should show Temporal worker connected to `temporal:7233`.

@@ -111,17 +111,19 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Trigger Dokploy backend redeploy (if webhook configured)
-        if: matrix.name == 'backend' && secrets.DOKPLOY_BACKEND_WEBHOOK != ''
+        if: matrix.name == 'backend'
         env:
           WEBHOOK_URL: ${{ secrets.DOKPLOY_BACKEND_WEBHOOK }}
         run: |
+          if [ -z "$WEBHOOK_URL" ]; then exit 0; fi
           curl -fsSL -X POST "$WEBHOOK_URL"
           echo "Triggered Dokploy backend redeploy."
 
       - name: Trigger Dokploy orchestrator redeploy (if webhook configured)
-        if: matrix.name == 'orchestrator' && secrets.DOKPLOY_ORCHESTRATOR_WEBHOOK != ''
+        if: matrix.name == 'orchestrator'
         env:
           WEBHOOK_URL: ${{ secrets.DOKPLOY_ORCHESTRATOR_WEBHOOK }}
         run: |
+          if [ -z "$WEBHOOK_URL" ]; then exit 0; fi
           curl -fsSL -X POST "$WEBHOOK_URL"
           echo "Triggered Dokploy orchestrator redeploy."

@@ -1,18 +1,6 @@
 name: Trigger External Docker Build
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "apps/backend/**"
-      - "apps/orchestrator/**"
-      - "libraries/**"
-      - "var/docker/backend-entrypoint.sh"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tsconfig.base.json"
   workflow_dispatch:
     inputs:
       service:

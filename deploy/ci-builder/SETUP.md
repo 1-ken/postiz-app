@@ -1,6 +1,6 @@
 # Separate GitHub Actions Builder Setup Guide
 
-This setup offloads Docker image builds for `postiz-backend` and `postiz-orchestrator` (`linux/amd64`) to a **separate GitHub account/repository**. Pushes to `1-ken/postiz-app` (`main`) trigger a 5-second relay workflow that dispatches the build to the builder repo, which pushes prebuilt images to GHCR so Dokploy deploys in seconds without building on the VPS.
+This is an optional manual fallback. The [local deployment guide](../local/SETUP.md) is the primary workflow. The relay only runs when manually dispatched. Images here belong to the builder account, so check the registry owner in Dokploy before switching between workflows.
 
 ## Files involved
 
@@ -110,22 +110,9 @@ Same steps, with:
 
 ---
 
-## Step 5 — Optional: Auto-redeploy Dokploy after every build
+## Step 5 — Run the relay manually
 
-To make pushes to `1-ken/postiz-app` automatically redeploy Dokploy once the new image finishes pushing:
-
-1. In Dokploy, open `postiz-backend` → **Deployments** (or **General → Webhook URL**) and copy the **Webhook URL**.
-2. Do the same for `postiz-orchestrator`.
-3. In `builder-acct/postiz-builder` → **Settings → Secrets and variables → Actions → Secrets**, add:
-   - `DOKPLOY_BACKEND_WEBHOOK` = *(backend webhook URL)*
-   - `DOKPLOY_ORCHESTRATOR_WEBHOOK` = *(orchestrator webhook URL)*
-
-Now pushing a backend or orchestrator change to `1-ken/postiz-app` (`main`) will:
-1. Trigger the 5-second relay in `1-ken/postiz-app`.
-2. Build and push the updated `linux/amd64` image(s) on `builder-acct`.
-3. Call Dokploy's webhook to pull `:latest` and restart the container.
-
----
+In `1-ken/postiz-app`, open **Actions → Trigger External Docker Build → Run workflow**, select the branch and service, and run it. Monitor the build in the builder repository. Verify the image owner and tag in Dokploy before manually deploying the images. Leave the builder webhook secrets unset for local deployments.
 
 ## Troubleshooting
 
